@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grafik Monitoring Sensor Firebase</title>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js"></script>
+</head>
+<body style="font-family: Arial; margin: 20px;">
+
+    <h2>📊 Monitoring Suhu Realtime (ESP32 Firebase)</h2>
+    <canvas id="sensorChart" width="800" height="400"></canvas>
+
+<script>
+    // ===========================
+    // CONFIG FIREBASE
+    // ===========================
+    const firebaseConfig = {
+        apiKey: "AIzaSyAz_qRbEo_GpK3s1Pjnxuk1fAxQCT1L89w",
+        authDomain: "heatpump-2ba89.firebaseapp.com",
+        databaseURL: "https://heatpump-2ba89-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "heatpump-2ba89",
+        storageBucket: "heatpump-2ba89.appspot.com",
+        messagingSenderId: "1234567890",
+        appId: "1:123456789:web:xxxxxxx"
+    };
+
+    // Init Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    // ===========================
+    // SETUP CHART
+    // ===========================
+    const ctx = document.getElementById('sensorChart').getContext('2d');
+
+    const chartData = {
+        labels: [], 
+        datasets: [
+            {
+                label: "Sensor 1 (°C)",
+                borderColor: "red",
+                borderWidth: 2,
+                data: []
+            },
+            {
+                label: "Sensor 2 (°C)",
+                borderColor: "blue",
+                borderWidth: 2,
+                data: []
+            },
+            {
+                label: "Sensor 3 (°C)",
+                borderColor: "green",
+                borderWidth: 2,
+                data: []
+            }
+        ]
+    };
+
+    const sensorChart = new Chart(ctx, {
+        type: "line",
+        data: chartData,
+        options: {
+            responsive: true,
+            animation: false,
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    title: { display: true, text: "Suhu (°C)" }
+                },
+                x: {
+                    title: { display: true, text: "Waktu" }
+                }
+            }
+        }
+    });
+
+    // ===========================
+    // BACA DATA REALTIME
+    // ===========================
+    function updateGraph() {
+        const now = new Date().toLocaleTimeString();
+        chartData.labels.push(now);
+
+        database.ref("/sensor1/temperature").once("value").then(snapshot => {
+            chartData.datasets[0].data.push(snapshot.val());
+        });
+
+        database.ref("/sensor2/temperature").once("value").then(snapshot => {
+            chartData.datasets[1].data.push(snapshot.val());
+        });
+
+        database.ref("/sensor3/temperature").once("value").then(snapshot => {
+            chartData.datasets[2].data.push(snapshot.val());
+        });
+
+        // Batas max data grafik (misal 20 titik)
+        if (chartData.labels.length > 20) {
+            chartData.labels.shift();
+            chartData.datasets.forEach(dataset => dataset.data.shift());
+        }
+
+        sensorChart.update();
+    }
+
+    // Update grafik tiap 3 detik (sesuai update ESP32)
+    setInterval(updateGraph, 3000);
+
+</script>
+</body>
+</html>
